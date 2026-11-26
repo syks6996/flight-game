@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENJA AIR — Dusk Island Mail Run</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1440; font-family: "Segoe UI", system-ui, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+  .hud.visible { display: block; }
+  .panel { position: absolute; background: rgba(26, 18, 52, 0.72); border: 1px solid rgba(255, 179, 71, 0.55); border-radius: 10px; padding: 10px 12px; color: #f2e3c6; box-shadow: 0 0 18px rgba(0,0,0,0.35); }
+  .panel-label { font-size: 10px; letter-spacing: 2px; color: #ffb347; margin-bottom: 4px; }
+  .instruments { top: 14px; left: 14px; display: flex; gap: 16px; }
+  .gauge-label { font-size: 10px; letter-spacing: 2px; color: #ffb347; }
+  .gauge-value { font-size: 30px; font-weight: 700; line-height: 1.1; color: #ffe9c4; text-shadow: 0 0 12px rgba(255, 179, 71, 0.7); font-variant-numeric: tabular-nums; }
+  .gauge-unit { font-size: 11px; color: #c9a8d8; margin-left: 3px; font-weight: 400; }
+  .horizon-panel { top: 14px; left: 50%; transform: translateX(-50%); text-align: center; padding-bottom: 6px; }
+  .horizon { display: block; border-radius: 50%; }
+  .systems { top: 14px; right: 14px; width: 210px; }
+  .bar-row { margin-bottom: 8px; }
+  .bar-label { font-size: 10px; letter-spacing: 2px; color: #ffb347; display: inline-block; width: 78px; }
+  .bar-track { display: inline-block; width: 88px; height: 10px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; vertical-align: middle; }
+  .bar-fill { height: 100%; background: #7dff9a; border-radius: 5px; transition: width 0.2s; }
+  .bar-fill.low, .bar-fill.warn { background: #ffb347; }
+  .bar-fill.bad { background: #ff5a4d; }
+  .bar-value { display: inline-block; font-size: 12px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .engine-line { font-size: 12px; letter-spacing: 1px; color: #7dff9a; margin-top: 2px; }
+  .engine-line.alert { color: #ff5a4d; font-weight: 700; }
+  .mission { left: 14px; bottom: 14px; max-width: 430px; }
+  .mission-title { font-size: 15px; font-weight: 800; letter-spacing: 2px; color: #ffb347; }
+  .mission-objective { font-size: 13px; line-height: 1.45; margin-top: 4px; color: #ffe9c4; }
+  .mission-progress { font-size: 12px; color: #c9a8d8; margin-top: 6px; }
+  .banner { position: absolute; top: 168px; left: 50%; transform: translateX(-50%); background: rgba(26, 18, 52, 0.85); border: 1px solid #ffb347; color: #ffe9c4; padding: 10px 22px; border-radius: 8px; font-size: 16px; font-weight: 600; display: none; max-width: 80%; text-align: center; }
+  .banner.visible { display: block; }
+  .warn { position: absolute; top: 46%; left: 50%; transform: translateX(-50%); color: #ff5a4d; font-size: 30px; font-weight: 800; letter-spacing: 4px; text-shadow: 0 0 18px rgba(255, 90, 77, 0.8); display: none; }
+  .warn.visible { display: block; }
+  .hint { position: absolute; bottom: 14px; right: 14px; font-size: 11px; color: rgba(242, 227, 198, 0.75); text-align: right; max-width: 320px; }
+  .score-line { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px; color: #ffb347; }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; background: linear-gradient(180deg, rgba(27,20,64,0.55), rgba(60,20,60,0.78)); }
+  .overlay.visible { display: flex; }
+  .overlay-inner { max-width: 640px; margin: 0 20px; text-align: center; color: #f2e3c6; }
+  .game-kicker { letter-spacing: 4px; font-size: 12px; color: #ffb347; }
+  .game-title { font-size: 64px; margin: 8px 0 0; letter-spacing: 8px; color: #ffe9c4; text-shadow: 0 0 30px rgba(255, 122, 60, 0.8); }
+  .game-subtitle { font-size: 16px; color: #ffb347; margin-top: 4px; }
+  .game-blurb { font-size: 14px; line-height: 1.6; margin-top: 14px; color: #e8d9f2; }
+  .mission-list { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+  .mission-button { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 12px; text-align: left; background: rgba(26, 18, 52, 0.8); border: 1px solid rgba(255, 179, 71, 0.6); border-radius: 10px; padding: 12px 16px; color: #f2e3c6; font-family: inherit; }
+  .mission-button:hover { background: rgba(60, 30, 80, 0.9); border-color: #ffb347; }
+  .mission-key { font-size: 22px; font-weight: 800; color: #ffb347; min-width: 22px; }
+  .mission-name { font-size: 15px; font-weight: 800; letter-spacing: 2px; min-width: 130px; }
+  .mission-brief { font-size: 13px; line-height: 1.4; color: #e8d9f2; }
+  .game-controls { font-size: 12px; color: #c9a8d8; margin-top: 18px; line-height: 1.6; }
+  .title-best { font-size: 13px; color: #7dff9a; margin-top: 10px; }
+  .end-title { font-size: 44px; letter-spacing: 6px; margin: 0; color: #ffe9c4; text-shadow: 0 0 26px rgba(255, 122, 60, 0.8); }
+  .end-text { font-size: 16px; margin-top: 12px; line-height: 1.6; }
+  .end-score { font-size: 20px; font-weight: 700; color: #ffb347; margin-top: 14px; }
+  .end-hint { font-size: 13px; color: #c9a8d8; margin-top: 18px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Senja Air: fly the mail plane between the jungle airstrips of the Dusk Isles"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
