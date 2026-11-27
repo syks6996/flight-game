@@ -110,7 +110,7 @@ export function createWorld(scene) {
     uniforms: {
       top: { value: new THREE.Color(0x1b1440) },
       mid: { value: new THREE.Color(0x7b4a8f) },
-      low: { value: new THREE.Color(0xff7a3c) },
+      low: { value: new THREE.Color(0xff6a26) },
     },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 low;
@@ -122,8 +122,10 @@ export function createWorld(scene) {
 
   // Low sun: a glowing disc and a halo sprite, low over the sea to the
   // east-south-east, ahead of the mail routes so it reads in the chase view.
+  // V2: the disc is half as big again and the halo wider — the sun is the
+  // visual anchor of the dusk, not a pale coin lost behind a cloud.
   const sun = new THREE.Mesh(
-    new THREE.CircleGeometry(150, 32),
+    new THREE.CircleGeometry(230, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }),
   );
   sun.position.set(3800, 300, 2400);
@@ -139,8 +141,20 @@ export function createWorld(scene) {
   });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, fog: false, depthWrite: false, transparent: true }));
   halo.position.copy(sun.position);
-  halo.scale.set(1500, 1500, 1);
+  halo.scale.set(2200, 2200, 1);
   group.add(halo);
+
+  // Sun road: a warm additive glint path on the sea, running from the
+  // island chain toward the low sun — the dusk light reads on the water too.
+  const roadGeo = new THREE.PlaneGeometry(340, 2600);
+  roadGeo.rotateX(-Math.PI / 2);
+  const road = new THREE.Mesh(roadGeo, new THREE.MeshBasicMaterial({
+    color: 0xff8a3d, transparent: true, opacity: 0.16,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  road.rotation.y = 1.01; // along the sun azimuth (0.845, 0.534)
+  road.position.set(1500, 0.8, 950);
+  group.add(road);
 
   // Sea: dark purple water with a warm sun glint.
   const sea = new THREE.Mesh(
@@ -177,10 +191,10 @@ export function createWorld(scene) {
   group.add(terrain);
 
   // Lights: warm low sun + purple ambient dusk.
-  const sunLight = new THREE.DirectionalLight(0xffb36b, 1.35);
+  const sunLight = new THREE.DirectionalLight(0xffb36b, 1.5);
   sunLight.position.set(1800, 420, 1200);
   scene.add(sunLight);
-  scene.add(new THREE.AmbientLight(0x8a5fa8, 1.05));
+  scene.add(new THREE.AmbientLight(0x8a5fa8, 1.25));
   const hemi = new THREE.HemisphereLight(0x9a6bb0, 0x2a1e3a, 0.7);
   scene.add(hemi);
 

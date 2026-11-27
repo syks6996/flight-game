@@ -26,16 +26,20 @@ export function autopilotInput(aircraft, target, wantSpeed) {
   const s = aircraft.state;
   let aimX;
   let aimZ;
+  const dist = Math.hypot(target.x - s.pos.x, target.z - s.pos.z);
   if (target.pathDir) {
     // Follow the line through the target along pathDir (a strip centreline):
     // aim ahead of the plane's projection on that line, shortening the
     // lookahead when far off the line so it turns onto it instead of drifting.
+    // V2: the lookahead also shortens on short final (dist < 600), so a
+    // plane that U-turned onto the line centres hard instead of weaving
+    // ±20 m beside the strip and skimming the grass past its end.
     const dir = target.pathDir;
     const relX = s.pos.x - target.x;
     const relZ = s.pos.z - target.z;
     const t = relX * dir.x + relZ * dir.z;
     const cross = Math.hypot(relX - dir.x * t, relZ - dir.z * t);
-    const lookAhead = cross > 25 ? 30 : 150;
+    const lookAhead = cross > 25 ? 30 : Math.min(150, Math.max(40, dist * 0.25));
     aimX = target.x + dir.x * (t + lookAhead);
     aimZ = target.z + dir.z * (t + lookAhead);
   } else {
@@ -58,7 +62,6 @@ export function autopilotInput(aircraft, target, wantSpeed) {
   }
   const dx = aimX - s.pos.x;
   const dz = aimZ - s.pos.z;
-  const dist = Math.hypot(target.x - s.pos.x, target.z - s.pos.z);
   const wantHeading = Math.atan2(dx, -dz);
   let headingError = wantHeading - s.heading;
   while (headingError > Math.PI) headingError -= Math.PI * 2;
@@ -123,11 +126,20 @@ export function stageShot(name, game) {
     aircraft.reset(stripById('senja'));
     aircraft.state.onGround = false;
     aircraft.state.airborne = true;
-    aircraft.state.pos.set(ring.x - 190, ring.y + 6, ring.z - 60);
-    aircraft.state.heading = Math.atan2(ring.x - aircraft.state.pos.x, -(ring.z - aircraft.state.pos.z));
+    // V2: start ON the route axis into ring 3 (from ring 2), heading straight
+    // at its centre, so the plane flies wings-level through the ring instead
+    // of banking hard across the frame. The ring frames the plane, sun ahead.
+    const prev = BEACONS[1];
+    const axisX = ring.x - prev.x;
+    const axisZ = ring.z - prev.z;
+    const axisLen = Math.hypot(axisX, axisZ);
+    const dirX = axisX / axisLen;
+    const dirZ = axisZ / axisLen;
+    aircraft.state.pos.set(ring.x - dirX * 190, ring.y + 4, ring.z - dirZ * 190);
+    aircraft.state.heading = Math.atan2(dirX, -dirZ);
     aircraft.state.speed = 52;
-    aircraft.state.throttle = 0.7;
-    flyFor(aircraft, 4.2, { x: ring.x, y: ring.y, z: ring.z }, 52);
+    aircraft.state.throttle = 0.72;
+    flyFor(aircraft, 3.0, { x: ring.x, y: ring.y, z: ring.z }, 52);
     const d = Math.hypot(
       aircraft.state.pos.x - ring.x,
       aircraft.state.pos.y - ring.y,
@@ -146,7 +158,9 @@ export function stageShot(name, game) {
     aircraft.state.onGround = false;
     aircraft.state.airborne = true;
     // Api Strip faces west (270 deg): approach from the east, on the glide.
-    aircraft.state.pos.set(strip.x + 500, strip.elevation + 42, strip.z);
+    // V2: start higher (+70) so the frozen frame shows more sky, the lit
+    // strip and the palms instead of a wall of dark volcano flank.
+    aircraft.state.pos.set(strip.x + 500, strip.elevation + 70, strip.z);
     aircraft.state.heading = (strip.headingDeg * Math.PI) / 180;
     aircraft.state.speed = 44;
     aircraft.state.throttle = 0.4;
@@ -154,6 +168,9 @@ export function stageShot(name, game) {
     return { screen: 'play', note: 'final approach to Api Strip' };
   }
   // cover: cruise over the dusk sea toward the next beacon, ring ahead.
+  // V2: fly longer so the plane closes to ~130 m of ring 2 — the ring grows
+  // big in the frame with the low sun burning right behind it, and the
+  // closeup chase camera makes the plane read large instead of a speck.
   missions.start(missionById('beacon'), 0);
   world.setRingPassed(0);
   missions.setRingsPassed(1);
@@ -165,6 +182,6 @@ export function stageShot(name, game) {
   aircraft.state.heading = Math.atan2(ring.x - aircraft.state.pos.x, -(ring.z - aircraft.state.pos.z));
   aircraft.state.speed = 52;
   aircraft.state.throttle = 0.72;
-  flyFor(aircraft, 2.2, { x: ring.x, y: ring.y, z: ring.z }, 52);
+  flyFor(aircraft, 4.6, { x: ring.x, y: ring.y, z: ring.z }, 52);
   return { screen: 'play', note: 'cover: cruise toward beacon 2' };
 }

@@ -193,7 +193,7 @@ function frame(now) {
   renderer.render(scene, camera);
   if (screen === 'play' || screen === 'paused' || screen === 'done') {
     hud.update(s, missions, dt);
-    hud.setMissionProgress(missions.progressText());
+    hud.setMissionProgress(missions.progressText(s.pos));
     hud.setScore(`SCORE ${missions.scoreFlight(aircraft, missions.stage === 'done')}`);
   }
   audio.update(s);
@@ -238,11 +238,13 @@ window.__senja = {
 
 if (shot) {
   // Screenshot mode: stage the scene, paint it, freeze, signal ready.
+  // Pull the chase camera in close so the plane reads big in the frame.
+  chase.setCloseup(true);
   const staged = stageShot(shot, { aircraft, missions, world });
   screen = staged.screen;
   hud.showPlay();
   hud.setMission(missions.mission);
-  hud.setMissionProgress(missions.progressText());
+  hud.setMissionProgress(missions.progressText(aircraft.state.pos));
   hud.setScore('SCORE 0');
   chase.snap(aircraft.state.pos, aircraft.state.heading, 0);
   chase.update(0.016, aircraft.state.pos, aircraft.state.heading, aircraft.state.pitch, aircraft.state.roll, aircraft.state.speed, null);

@@ -130,14 +130,30 @@ export function createMissions(world) {
     return scoreFlight(aircraft, false);
   }
 
-  function progressText() {
+  function progressText(pos) {
     const target = stripById(mission.to);
-    if (mission.id === 'beacon') return `Rings ${ringsPassed}/${BEACONS.length} · then land at ${target.name}`;
-    if (mission.id === 'supply') {
-      if (!dropOk) return `Drop the crate on Pulau Karang · then land at ${target.name}`;
-      return `Crate away · land at ${target.name}`;
+    const dist = (x, z) => (pos ? Math.round(Math.hypot(pos.x - x, pos.z - z)) : null);
+    if (mission.id === 'beacon') {
+      const next = BEACONS[ringsPassed];
+      const d = next ? dist(next.x, next.z) : null;
+      return d === null
+        ? `Rings ${ringsPassed}/${BEACONS.length} · then land at ${target.name}`
+        : `Rings ${ringsPassed}/${BEACONS.length} · next ring ${d} m · land at ${target.name}`;
     }
-    return `Deliver the parcels · land at ${target.name}`;
+    if (mission.id === 'supply') {
+      if (!dropOk) {
+        const d = dist(DROP_ZONE.x, DROP_ZONE.z);
+        return d === null
+          ? `Drop the crate on Pulau Karang · then land at ${target.name}`
+          : `Drop the crate on Pulau Karang · zone ${d} m · land at ${target.name}`;
+      }
+      const d = dist(target.x, target.z);
+      return d === null ? `Crate away · land at ${target.name}` : `Crate away · ${d} m to ${target.name}`;
+    }
+    const d = dist(target.x, target.z);
+    return d === null
+      ? `Deliver the parcels · land at ${target.name}`
+      : `Deliver the parcels · ${d} m to ${target.name}`;
   }
 
   return {

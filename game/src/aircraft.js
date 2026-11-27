@@ -28,6 +28,29 @@ function liveryTexture() {
   return texture;
 }
 
+// Wing-top marking: big "SENJA AIR" lettering on the upper wing, readable
+// from the chase camera behind and above the plane — the V2 screenshot hook.
+// (BoxGeometry +y face maps canvas-x onto the wing span, so the text is
+// drawn horizontally as usual; a 90° rotation was tried and smeared it.)
+function wingTopTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f2e3c6';
+  ctx.fillRect(0, 0, 1024, 160);
+  ctx.fillStyle = '#e86a2c';
+  ctx.fillRect(0, 118, 1024, 42);
+  ctx.fillStyle = '#2a1e52';
+  ctx.font = 'bold 96px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SENJA AIR', 512, 62);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 4;
+  return texture;
+}
+
 /** Build the plane mesh. Returns { group, propLeft, propRight, smoke }. */
 export function buildPlaneMesh() {
   const group = new THREE.Group();
@@ -52,14 +75,19 @@ export function buildPlaneMesh() {
   cabin.position.set(0, 1.1, -1.2);
   group.add(cabin);
 
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(17, 0.35, 2.6), cream);
+  const wing = new THREE.Mesh(
+    new THREE.BoxGeometry(17, 0.35, 2.6),
+    // Box material order: +x, -x, +y (top), -y, +z, -z — the top face
+    // carries the wing-top "SENJA AIR" marking.
+    [cream, cream, new THREE.MeshLambertMaterial({ map: wingTopTexture() }), cream, cream, cream],
+  );
   wing.position.set(0, -0.15, -0.6);
   group.add(wing);
-  const wingTipL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 2.6), orange);
-  wingTipL.position.set(-8.5, -0.15, -0.6);
+  const wingTipL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 2.6), orange);
+  wingTipL.position.set(-8.3, -0.15, -0.6);
   group.add(wingTipL);
   const wingTipR = wingTipL.clone();
-  wingTipR.position.x = 8.5;
+  wingTipR.position.x = 8.3;
   group.add(wingTipR);
 
   const tailH = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.3, 1.8), cream);

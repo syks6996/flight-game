@@ -8,6 +8,8 @@
 
 Built with three.js (vendored) and plain static files — no network requests, no build step. All art is procedural (three.js primitives, canvas textures) and all sound is generated with WebAudio.
 
+v2 (27 Nov 2026): the dusk reads harder — a bigger low sun with a glint path on the sea, a closer chase camera, "SENJA AIR" lettering on the wing, live next-target distances in the mission card, and re-staged screenshots (the cover flies the plane up to the beacon ring with the sun behind it; the beacon shot threads the ring wings-level).
+
 ## Run it
 
 ```sh

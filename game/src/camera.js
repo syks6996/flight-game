@@ -10,12 +10,17 @@ export function createCamera(camera) {
   const current = new THREE.Vector3(0, 120, 400);
   const lookTarget = new THREE.Vector3();
   let lookOffset = 0;
+  // Shot closeup: the ?shot= frames pull the camera in so the plane fills
+  // more of the frame (a screenshot-first differentiator). Gameplay is
+  // untouched — closeup is only ever enabled by the shot staging path.
+  let closeup = false;
 
   return {
+    setCloseup(on) { closeup = Boolean(on); },
     /** Snap the camera behind the plane (used on reset and shot staging). */
     snap(planePos, heading, pitch) {
-      const back = 30;
-      const up = 9;
+      const back = closeup ? 21 : 30;
+      const up = closeup ? 6.5 : 9;
       current.set(
         planePos.x - Math.sin(heading) * back,
         planePos.y + up,
@@ -24,8 +29,8 @@ export function createCamera(camera) {
       void pitch;
     },
     update(dt, planePos, heading, pitch, roll, speed, mouseLook) {
-      const distance = 30 + speed * 0.16;
-      const height = 9 + speed * 0.06;
+      const distance = closeup ? 21 + speed * 0.10 : 30 + speed * 0.16;
+      const height = closeup ? 6.5 + speed * 0.04 : 9 + speed * 0.06;
       const backX = -Math.sin(heading);
       const backZ = Math.cos(heading);
       desired.set(
